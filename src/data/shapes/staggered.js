@@ -9,6 +9,9 @@ const ROWS = [
 
 export const STAGGERED_SHAPE = {
   id: 'staggered-ansi',
+  // Row 1 (ASDFGHJKL;') is the physical home row — chunked learning starts
+  // there and radiates outward, matching how touch typing is actually taught.
+  homeRow: 1,
   slots: ROWS.flatMap(({ row, startX, slotIds }) =>
     slotIds.map((slotId, i) => ({ slotId, row, x: startX + i, w: 1, h: 1 })),
   ),

@@ -6,8 +6,10 @@ Guidance for AI agents working in this repo. Keep it accurate — fix it when th
 
 KeyQuest: a static React + Vite touchscreen keyboard-layout trainer. Shows a blank
 keyboard, announces a target letter, and scores taps against QWERTY, Dvorak, Colemak,
-and two custom layouts (Kasroz, Clearflow). No backend; `dist/` deploys to any static
-host. Stats persist in `localStorage`.
+and two custom layouts (Kasroz, Clearflow). It's a learning tool, not a game: Learning
+mode teaches the layout in chunks (home row first) and gates progression on accuracy,
+rather than just testing recall. No backend; `dist/` deploys to any static host. Stats
+and progress persist in `localStorage`.
 
 ## Commands
 
@@ -44,8 +46,26 @@ on a real device or DevTools touch emulation.
 - **Stats** (`lib/stats.js`) key by `(layoutId, letter)`, not physical slot, so history
   survives layout/shape changes. Schema is versioned (`kbt:stats:v1`) — bump the version
   and add a migration in `loadStats()` rather than silently reinterpreting old data.
+- **Chunked learning** (`lib/chunks.js`): each layout's letters are grouped by physical
+  shape row, ordered outward from `shape.homeRow` (home row first — matches how touch
+  typing is actually taught). `getChunks(layout)` derives these fresh from shape + keyMap;
+  there's no separate chunk-authoring step per layout.
+- **Learning progress** (`lib/progress.js`, `kbt:progress:v1`, versioned like stats) tracks
+  `unlockedChunks` (cumulative) and a consecutive-correct `streak` per layout. Hitting
+  `STREAK_TARGET` (20) unlocks the next chunk and resets the streak. Opening the layout
+  map (`LayoutMapOverlay`) also resets the streak — no free peeking your way to the next
+  section. This is separate from `stats.js`'s per-letter accuracy history on purpose: a
+  manual progress reset (coming back after a break) rewinds sections without discarding
+  the "hardest keys" history.
+- **Modes**: `{ kind: 'learning' }` quizzes only currently-unlocked chunk letters
+  (cumulative); `{ kind: 'endless' }` quizzes the full alphabet with no gating. Both run
+  until the user hits Finish — there's no fixed round count. See `useQuiz.js`: it decides
+  the next letter pool *synchronously inside `submitAnswer`* (not in a separate effect)
+  specifically to avoid a race between an unlock happening on an answer and the delayed
+  flash-clear that advances to the next question.
 - Screens (`pick` → `quiz` → `stats`) are switched with plain `useState` in `App.jsx`.
-  No router — three screens don't need one.
+  No router — three screens don't need one. The layout map is an overlay within the quiz
+  screen, not a fourth screen.
 
 ## Touch handling
 

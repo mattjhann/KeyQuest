@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { LAYOUTS } from './data/layouts/registry.js';
 import { loadSettings, saveSettings } from './lib/stats.js';
+import { resetLayoutProgress } from './lib/progress.js';
 import { useReducedMotion } from './hooks/useReducedMotion.js';
 import { LayoutPicker } from './components/LayoutPicker.jsx';
-import { SessionLengthPicker } from './components/SessionLengthPicker.jsx';
+import { ModePicker } from './components/ModePicker.jsx';
 import { QuizScreen } from './components/QuizScreen.jsx';
 import { StatsScreen } from './components/StatsScreen.jsx';
 
-const DEFAULT_MODE = { kind: 'fixed', roundCount: 26 };
+const DEFAULT_MODE = { kind: 'learning' };
 const settings = loadSettings();
 
 function findLayout(id) {
@@ -35,6 +36,13 @@ export default function App() {
     setScreen('stats');
   };
 
+  const handleResetProgress = () => {
+    const confirmed = window.confirm(
+      `Reset your learning progress for ${layout.name}? This rewinds you to the first section and clears your streak, but keeps your accuracy history.`,
+    );
+    if (confirmed) resetLayoutProgress(layout.id);
+  };
+
   return (
     <div className="app">
       {screen === 'pick' && (
@@ -42,10 +50,15 @@ export default function App() {
           <h1>KeyQuest</h1>
           <p className="pick-screen__tagline">Learn where the letters live.</p>
           <LayoutPicker value={layoutId} onChange={setLayoutId} />
-          <SessionLengthPicker value={mode} onChange={setMode} />
+          <ModePicker value={mode} onChange={setMode} />
           <button type="button" className="primary-button" onClick={startQuiz}>
             Start
           </button>
+          {mode.kind === 'learning' && (
+            <button type="button" className="text-button" onClick={handleResetProgress}>
+              Reset progress for {layout.name}
+            </button>
+          )}
         </div>
       )}
 
@@ -62,6 +75,7 @@ export default function App() {
       {screen === 'stats' && (
         <StatsScreen
           layout={layout}
+          mode={mode}
           attempts={attempts}
           onPlayAgain={startQuiz}
           onChangeLayout={() => setScreen('pick')}

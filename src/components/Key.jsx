@@ -1,10 +1,10 @@
-export function Key({ slotId, char, state, blank, style, onPress }) {
+export function Key({ slotId, char, state, blank, locked, style, onPress }) {
   const showChar = !blank || state !== 'idle';
 
   return (
     <button
       type="button"
-      className={`key key--${state}`}
+      className={`key key--${state}${locked ? ' key--locked' : ''}`}
       style={style}
       data-state={state}
       onClick={onPress ? () => onPress(slotId) : undefined}

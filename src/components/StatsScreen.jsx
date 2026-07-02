@@ -1,15 +1,30 @@
 import { getHardestKeys } from '../lib/stats.js';
+import { getLayoutProgress, STREAK_TARGET } from '../lib/progress.js';
+import { getChunks } from '../lib/chunks.js';
 
-export function StatsScreen({ layout, attempts, onPlayAgain, onChangeLayout }) {
+export function StatsScreen({ layout, mode, attempts, onPlayAgain, onChangeLayout }) {
   const total = attempts.length;
   const correct = attempts.filter((a) => a.correct).length;
   const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
   const hardestKeys = getHardestKeys(layout.id);
 
+  const showLearningProgress = mode.kind === 'learning';
+  const progress = showLearningProgress ? getLayoutProgress(layout.id) : null;
+  const totalChunks = showLearningProgress ? getChunks(layout).length : null;
+  const sectionsComplete = showLearningProgress && progress.unlockedChunks >= totalChunks;
+
   return (
     <div className="stats-screen" style={{ '--accent': layout.accent }}>
       <h1>Session complete</h1>
       <p className="stats-screen__layout">{layout.name}</p>
+
+      {showLearningProgress && (
+        <p className="stats-screen__section-progress">
+          {sectionsComplete
+            ? 'All sections unlocked'
+            : `Section ${progress.unlockedChunks} of ${totalChunks} · streak ${progress.streak}/${STREAK_TARGET}`}
+        </p>
+      )}
 
       <div className="stats-screen__summary">
         <div className="stat-card">
